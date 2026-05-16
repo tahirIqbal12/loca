@@ -1,0 +1,592 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Link Generator Dashboard | Live Location Tracker | Video BG</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+            min-height: 100vh;
+            position: relative;
+        }
+
+        /* VIDEO BACKGROUND */
+        .video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            filter: brightness(0.55) contrast(1.1) saturate(1.15);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.4);
+            z-index: 1;
+            pointer-events: none;
+        }
+
+        /* main container */
+        .dashboard {
+            position: relative;
+            z-index: 2;
+            min-height: 100vh;
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* glass header */
+        .glass-header {
+            background: rgba(10, 20, 35, 0.7);
+            backdrop-filter: blur(16px);
+            border-radius: 50px;
+            padding: 1rem 2rem;
+            margin-bottom: 2rem;
+            text-align: center;
+            border: 1px solid rgba(255, 215, 0, 0.5);
+        }
+
+        .glass-header h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(135deg, #FFE6B0, #FFA559);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        /* link generator card */
+        .generator-card {
+            background: rgba(15, 25, 45, 0.75);
+            backdrop-filter: blur(14px);
+            border-radius: 32px;
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            border: 1px solid rgba(255, 200, 80, 0.4);
+        }
+
+        .input-group {
+            display: flex;
+            gap: 1rem;
+            flex-wrap: wrap;
+            margin-bottom: 1rem;
+        }
+
+        .input-group input {
+            flex: 1;
+            padding: 14px 20px;
+            border-radius: 50px;
+            border: 1px solid rgba(255,200,80,0.5);
+            background: rgba(0,0,0,0.5);
+            color: white;
+            font-size: 1rem;
+            outline: none;
+        }
+
+        .input-group input:focus {
+            border-color: #ffaa44;
+            box-shadow: 0 0 10px rgba(255,170,68,0.3);
+        }
+
+        .generate-btn {
+            background: linear-gradient(95deg, #ffb347, #ff8c00);
+            border: none;
+            padding: 14px 32px;
+            border-radius: 50px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+
+        .generate-btn:hover {
+            transform: scale(0.98);
+        }
+
+        .generated-link-box {
+            margin-top: 1rem;
+            padding: 1rem;
+            background: rgba(0,0,0,0.5);
+            border-radius: 50px;
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .generated-link-box a {
+            color: #ffaa44;
+            word-break: break-all;
+        }
+
+        .copy-btn {
+            background: #2a2f4e;
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: white;
+        }
+
+        /* locations section */
+        .locations-section {
+            background: rgba(15, 25, 45, 0.75);
+            backdrop-filter: blur(14px);
+            border-radius: 32px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            border: 1px solid rgba(255, 200, 80, 0.4);
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            margin-bottom: 1rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+
+        .clear-btn {
+            background: rgba(220, 80, 60, 0.8);
+            border: none;
+            padding: 8px 20px;
+            border-radius: 40px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .locations-list {
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .location-item {
+            background: rgba(0,0,0,0.4);
+            border-radius: 20px;
+            padding: 1rem;
+            margin-bottom: 0.8rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 0.8rem;
+        }
+
+        .location-info {
+            flex: 1;
+        }
+
+        .location-device {
+            font-weight: bold;
+            color: #ffaa44;
+        }
+
+        .location-coords {
+            font-size: 0.8rem;
+            opacity: 0.8;
+            font-family: monospace;
+        }
+
+        .location-time {
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+
+        .map-btn {
+            background: #1e6f3f;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 30px;
+            cursor: pointer;
+            color: white;
+        }
+
+        .empty-locations {
+            text-align: center;
+            padding: 2rem;
+            opacity: 0.6;
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 600px) {
+            .dashboard {
+                padding: 1rem;
+            }
+            .input-group {
+                flex-direction: column;
+            }
+            .location-item {
+                flex-direction: column;
+                text-align: center;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <video autoplay loop muted playsinline class="video-bg">
+        <source src="https://assets.mixkit.co/videos/preview/mixkit-abstract-digital-network-animation-2299-large.mp4" type="video/mp4">
+        <source src="https://cdn.pixabay.com/video/2022/03/15/112653-690928830_large.mp4" type="video/mp4">
+    </video>
+    <div class="overlay"></div>
+
+    <div class="dashboard">
+        <div class="glass-header">
+            <h1><i class="fas fa-link"></i> Link Generator | Live Location Tracker</h1>
+            <p>Generate link • Share anywhere • Get device location • View on map</p>
+        </div>
+
+        <!-- Link Generator Card -->
+        <div class="generator-card">
+            <div class="input-group">
+                <input type="text" id="targetLinkInput" placeholder="Enter any link (e.g., https://example.com or any website)">
+                <button class="generate-btn" id="generateBtn"><i class="fas fa-magic"></i> Generate Public Link</button>
+            </div>
+            <div class="generated-link-box" id="generatedLinkBox">
+                <div>
+                    <i class="fas fa-globe"></i> Public Link: 
+                    <a href="#" id="generatedLink" target="_blank">link will appear here</a>
+                </div>
+                <button class="copy-btn" id="copyBtn"><i class="fas fa-copy"></i> Copy</button>
+            </div>
+        </div>
+
+        <!-- Locations Section -->
+        <div class="locations-section">
+            <div class="section-title">
+                <span><i class="fas fa-map-marker-alt"></i> Captured Locations</span>
+                <button class="clear-btn" id="clearAllBtn"><i class="fas fa-trash"></i> Clear All Locations</button>
+            </div>
+            <div class="locations-list" id="locationsList">
+                <div class="empty-locations">No locations captured yet. Generate a link and open it on any device.</div>
+            </div>
+        </div>
+
+        <footer>🔒 When someone opens your generated link, their location is automatically captured here. Click "View Map" to see exact location on Google Maps.</footer>
+    </div>
+
+    <script>
+        // --------------------------------------------------------------
+        // STORAGE KEYS
+        // --------------------------------------------------------------
+        const STORAGE_KEY = "dashboard_locations";
+        let locations = [];
+
+        // Load locations from localStorage
+        function loadLocations() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            if (stored) {
+                locations = JSON.parse(stored);
+            } else {
+                locations = [];
+            }
+            renderLocations();
+        }
+
+        // Save locations to localStorage
+        function saveLocations() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(locations));
+            renderLocations();
+        }
+
+        // Add new location
+        function addLocation(deviceInfo, latitude, longitude, linkUsed) {
+            const newLocation = {
+                id: Date.now(),
+                device: deviceInfo,
+                lat: latitude,
+                lng: longitude,
+                link: linkUsed,
+                time: new Date().toLocaleString()
+            };
+            locations.unshift(newLocation); // newest first
+            saveLocations();
+        }
+
+        // Clear all locations
+        function clearAllLocations() {
+            if (confirm("Are you sure you want to clear all captured locations?")) {
+                locations = [];
+                saveLocations();
+            }
+        }
+
+        // Open location in Google Maps
+        function openInMaps(lat, lng) {
+            window.open(`https://www.google.com/maps?q=${lat},${lng}`, '_blank');
+        }
+
+        // Render locations list
+        function renderLocations() {
+            const container = document.getElementById('locationsList');
+            if (!container) return;
+
+            if (locations.length === 0) {
+                container.innerHTML = '<div class="empty-locations">📍 No locations captured yet. Generate a link and open it on any device.</div>';
+                return;
+            }
+
+            container.innerHTML = '';
+            locations.forEach(loc => {
+                const item = document.createElement('div');
+                item.className = 'location-item';
+                item.innerHTML = `
+                    <div class="location-info">
+                        <div class="location-device"><i class="fas fa-mobile-alt"></i> ${escapeHtml(loc.device)}</div>
+                        <div class="location-coords"><i class="fas fa-location-dot"></i> ${loc.lat}, ${loc.lng}</div>
+                        <div class="location-time"><i class="far fa-clock"></i> ${loc.time}</div>
+                        <div class="location-link"><small>🔗 ${escapeHtml(loc.link.substring(0, 50))}</small></div>
+                    </div>
+                    <button class="map-btn" data-lat="${loc.lat}" data-lng="${loc.lng}">
+                        <i class="fas fa-map"></i> View on Map
+                    </button>
+                `;
+                container.appendChild(item);
+            });
+
+            // Add map button event listeners
+            document.querySelectorAll('.map-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const lat = parseFloat(btn.getAttribute('data-lat'));
+                    const lng = parseFloat(btn.getAttribute('data-lng'));
+                    openInMaps(lat, lng);
+                });
+            });
+        }
+
+        function escapeHtml(str) {
+            return str.replace(/[&<>]/g, function(m) {
+                if (m === '&') return '&amp;';
+                if (m === '<') return '&lt;';
+                if (m === '>') return '&gt;';
+                return m;
+            });
+        }
+
+        // --------------------------------------------------------------
+        // LINK GENERATOR LOGIC (creates public tracking link)
+        // --------------------------------------------------------------
+        // Generate a unique ID for this link
+        function generateUniqueId() {
+            return Date.now() + '-' + Math.random().toString(36).substr(2, 8);
+        }
+
+        // Get current page base URL
+        const baseUrl = window.location.href.split('?')[0].split('#')[0];
+        
+        // Generate public link that points to tracking page
+        function generatePublicLink(originalUrl) {
+            const linkId = generateUniqueId();
+            // Create tracking URL with parameters
+            const trackingUrl = `${baseUrl}?track=${linkId}&redirect=${encodeURIComponent(originalUrl)}`;
+            
+            // Store the mapping in localStorage so when tracking page loads we know where to redirect
+            const linkMap = JSON.parse(localStorage.getItem("link_redirect_map") || "{}");
+            linkMap[linkId] = originalUrl;
+            localStorage.setItem("link_redirect_map", JSON.stringify(linkMap));
+            
+            return trackingUrl;
+        }
+
+        // Show generated link in UI
+        function showGeneratedLink(publicUrl) {
+            const box = document.getElementById('generatedLinkBox');
+            const linkElement = document.getElementById('generatedLink');
+            linkElement.href = publicUrl;
+            linkElement.textContent = publicUrl;
+            box.style.display = 'flex';
+        }
+
+        // Copy link to clipboard
+        function copyLinkToClipboard() {
+            const linkElement = document.getElementById('generatedLink');
+            const link = linkElement.href;
+            navigator.clipboard.writeText(link).then(() => {
+                alert('Link copied to clipboard!');
+            }).catch(() => {
+                alert('Failed to copy');
+            });
+        }
+
+        // --------------------------------------------------------------
+        // TRACKING PAGE HANDLER (when someone opens generated link)
+        // --------------------------------------------------------------
+        function handleTrackingPage() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const trackId = urlParams.get('track');
+            const redirectUrl = urlParams.get('redirect');
+            
+            if (trackId) {
+                // This is a tracking link
+                // Get device info
+                const deviceInfo = getDeviceInfo();
+                
+                // Get location
+                if ("geolocation" in navigator) {
+                    navigator.geolocation.getCurrentPosition(
+                        (position) => {
+                            const lat = position.coords.latitude;
+                            const lng = position.coords.longitude;
+                            
+                            // Store location in dashboard's localStorage (cross-tab communication)
+                            const newLocation = {
+                                id: Date.now(),
+                                device: deviceInfo,
+                                lat: lat,
+                                lng: lng,
+                                link: redirectUrl || trackId,
+                                time: new Date().toLocaleString()
+                            };
+                            
+                            // Get existing locations from localStorage
+                            let existingLocations = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]");
+                            existingLocations.unshift(newLocation);
+                            localStorage.setItem(STORAGE_KEY, JSON.stringify(existingLocations));
+                            
+                            // Also save to link tracking storage
+                            const locationTracking = JSON.parse(localStorage.getItem("location_tracking") || "{}");
+                            locationTracking[trackId] = newLocation;
+                            localStorage.setItem("location_tracking", JSON.stringify(locationTracking));
+                            
+                            // Show message before redirect
+                            document.body.innerHTML = `
+                                <div style="display: flex; justify-content: center; align-items: center; height: 100vh; background: linear-gradient(135deg, #0a0f1e, #0c1222); color: white; font-family: monospace; text-align: center; flex-direction: column;">
+                                    <i class="fas fa-check-circle" style="font-size: 4rem; color: #4caf50; margin-bottom: 1rem;"></i>
+                                    <h2>Location Captured!</h2>
+                                    <p>Redirecting you to your destination...</p>
+                                    <div class="spinner"></div>
+                                </div>
+                                <style>.spinner{width:40px;height:40px;border:4px solid rgba(255,170,68,0.3);border-top:4px solid #ffaa44;border-radius:50%;animation:spin 0.8s linear infinite;margin:20px auto;}@keyframes spin{0%{transform:rotate(0deg);}100%{transform:rotate(360deg);}}</style>
+                            `;
+                            
+                            // Redirect after 2 seconds
+                            setTimeout(() => {
+                                if (redirectUrl) {
+                                    window.location.href = redirectUrl;
+                                } else {
+                                    window.location.href = "https://www.google.com";
+                                }
+                            }, 2000);
+                        },
+                        (error) => {
+                            console.log("Location error:", error);
+                            // Still redirect even if location fails
+                            setTimeout(() => {
+                                if (redirectUrl) {
+                                    window.location.href = redirectUrl;
+                                } else {
+                                    window.location.href = "https://www.google.com";
+                                }
+                            }, 1000);
+                        },
+                        { timeout: 10000, enableHighAccuracy: true }
+                    );
+                } else {
+                    // No geolocation support
+                    setTimeout(() => {
+                        if (redirectUrl) {
+                            window.location.href = redirectUrl;
+                        } else {
+                            window.location.href = "https://www.google.com";
+                        }
+                    }, 1000);
+                }
+                return true;
+            }
+            return false;
+        }
+
+        // Get device info
+        function getDeviceInfo() {
+            const userAgent = navigator.userAgent;
+            let device = "Unknown Device";
+            if (/iPhone/i.test(userAgent)) device = "iPhone";
+            else if (/iPad/i.test(userAgent)) device = "iPad";
+            else if (/Android/i.test(userAgent)) device = "Android Phone/Tablet";
+            else if (/Windows/i.test(userAgent)) device = "Windows PC";
+            else if (/Mac/i.test(userAgent)) device = "Mac";
+            else if (/Linux/i.test(userAgent)) device = "Linux Device";
+            
+            // Add browser info
+            let browser = "Unknown";
+            if (/Chrome/i.test(userAgent)) browser = "Chrome";
+            else if (/Firefox/i.test(userAgent)) browser = "Firefox";
+            else if (/Safari/i.test(userAgent)) browser = "Safari";
+            else if (/Edge/i.test(userAgent)) browser = "Edge";
+            
+            return `${device} (${browser})`;
+        }
+
+        // --------------------------------------------------------------
+        // EVENT LISTENERS & INIT
+        // --------------------------------------------------------------
+        document.getElementById('generateBtn').addEventListener('click', () => {
+            const linkInput = document.getElementById('targetLinkInput');
+            let originalLink = linkInput.value.trim();
+            
+            if (!originalLink) {
+                alert('Please enter a link first!');
+                return;
+            }
+            
+            // Add https if missing
+            if (!originalLink.startsWith('http://') && !originalLink.startsWith('https://') && !originalLink.startsWith('mailto:')) {
+                originalLink = 'https://' + originalLink;
+            }
+            
+            const publicLink = generatePublicLink(originalLink);
+            showGeneratedLink(publicLink);
+        });
+        
+        document.getElementById('copyBtn').addEventListener('click', copyLinkToClipboard);
+        document.getElementById('clearAllBtn').addEventListener('click', clearAllLocations);
+        
+        // Check if this is a tracking page load
+        const isTracking = handleTrackingPage();
+        
+        // If not tracking, load dashboard normally
+        if (!isTracking) {
+            loadLocations();
+            
+            // Also check for any cross-tab location updates from tracking
+            window.addEventListener('storage', (e) => {
+                if (e.key === STORAGE_KEY) {
+                    loadLocations();
+                }
+            });
+        }
+        
+        // Ensure video plays
+        const video = document.querySelector('.video-bg');
+        if (video) {
+            video.play().catch(e => console.log("autoplay blocked"));
+        }
+        
+        console.log("✅ Dashboard Ready | Link Generator | Location Tracker | Live Maps");
+    </script>
+</body>
+</html>

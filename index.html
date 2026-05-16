@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>  TF MODES</title>
+    <!-- Google Fonts & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <!-- Three.js Core + Extras for   animation -->
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.128.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.128.0/examples/jsm/"
+            }
+        }
+    </script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none; /* smooth UI */
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            overflow: hidden;
+            height: 100vh;
+            width: 100vw;
+            position: relative;
+            color: white;
+        }
+
+        /* ----- VIDEO BACKGROUND (HDR style, full HD) ----- */
+        .video-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 0;
+            filter: brightness(0.7) contrast(1.15) saturate(1.25);
+            /* cinematic HDR feel */
+        }
+
+        /*   Canvas overlay (for floating shapes) */
+        #three-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 1;
+            pointer-events: none; /* allow clicking on dialog */
+        }
+
+        /* main container */
+        .login-container {
+            position: relative;
+            z-index: 2;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            backdrop-filter: blur(2px);
+        }
+
+        /* ------ DIALOG BOX (glassmorphic +   hover) ------ */
+        .glass-dialog {
+            background: rgba(15, 20, 35, 0.6);
+            backdrop-filter: blur(16px) saturate(180%);
+            border-radius: 48px;
+            width: 90%;
+            max-width: 460px;
+            padding: 2rem 1.8rem 2.2rem 1.8rem;
+            box-shadow: 0 30px 50px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(255, 255, 255, 0.2);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            animation: floatGlow 3s infinite alternate;
+            text-align: center;
+            border: 1px solid rgba(255,255,240,0.25);
+        }
+
+        .glass-dialog:hover {
+            transform: translateY(-6px) scale(1.01);
+            box-shadow: 0 40px 65px rgba(0,0,0,0.6), 0 0 0 1px rgba(255,215,0,0.4);
+        }
+
+        @keyframes floatGlow {
+            0% { transform: translateY(0px); box-shadow: 0 20px 40px rgba(0,0,0,0.4);}
+            100% { transform: translateY(-8px); box-shadow: 0 30px 55px rgba(0,0,0,0.6), 0 0 8px rgba(255,215,0,0.3);}
+        }
+
+        /* Profile image - google style round */
+        .profile-circle {
+            width: 110px;
+            height: 110px;
+            background: linear-gradient(145deg, #f0f0f0, #c0c0c0);
+            border-radius: 50%;
+            margin: 0 auto 20px auto;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: 0 20px 30px -8px rgba(0,0,0,0.4), inset 0 1px 2px rgba(255,255,255,0.6);
+            border: 3px solid rgba(255,215,0,0.8);
+        }
+        .profile-circle i {
+            font-size: 60px;
+            color: #2c3e66;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        /* input fields */
+        .input-group {
+            margin-bottom: 24px;
+            text-align: left;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 0.85rem;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+            color: #f0f0f0;
+            text-shadow: 0 1px 2px black;
+        }
+
+        .input-field {
+            width: 100%;
+            background: rgba(10, 18, 30, 0.75);
+            border: 1px solid rgba(255,255,200,0.4);
+            border-radius: 60px;
+            padding: 14px 20px;
+            font-size: 1rem;
+            color: white;
+            font-weight: 500;
+            outline: none;
+            transition: all 0.25s;
+            backdrop-filter: blur(4px);
+        }
+
+        .input-field:focus {
+            border-color: #f5b042;
+            box-shadow: 0 0 12px rgba(245,176,66,0.6);
+            background: rgba(10, 20, 35, 0.9);
+        }
+
+        .input-field::placeholder {
+            color: rgba(220, 220, 255, 0.6);
+            font-weight: 400;
+            font-size: 0.9rem;
+        }
+
+        /* login button */
+        .login-btn {
+            background: linear-gradient(95deg, #ffb347, #ff8c00);
+            border: none;
+            width: 100%;
+            padding: 14px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #1e1e2a;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 6px;
+            margin-bottom: 28px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.3);
+            letter-spacing: 1px;
+        }
+        .login-btn:hover {
+            transform: scale(0.98);
+            background: linear-gradient(95deg, #ff9f2e, #ff7700);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .login-btn:active {
+            transform: scale(0.96);
+        }
+
+        /* icons row: whatsapp, youtube, email */
+        .social-row {
+            display: flex;
+            justify-content: center;
+            gap: 32px;
+            margin-top: 10px;
+        }
+        .icon-circle {
+            background: rgba(0,0,0,0.5);
+            backdrop-filter: blur(6px);
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+            color: white;
+            transition: all 0.2s ease;
+            cursor: pointer;
+            border: 1px solid rgba(255,255,200,0.5);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .icon-circle i {
+            transition: transform 0.2s;
+        }
+        .icon-circle:hover {
+            transform: translateY(-5px);
+            background: rgba(0,0,0,0.75);
+            border-color: gold;
+        }
+        .icon-circle:hover i {
+            transform: scale(1.1);
+        }
+        .status-msg {
+            font-size: 0.8rem;
+            margin-top: 14px;
+            color: #ffdd99;
+            font-weight: 500;
+            text-shadow: 0 0 3px black;
+            min-height: 40px;
+        }
+        footer {
+            font-size: 11px;
+            margin-top: 18px;
+            opacity: 0.7;
+        }
+        @media (max-width: 550px) {
+            .glass-dialog {
+                padding: 1.5rem;
+                width: 92%;
+            }
+            .profile-circle {
+                width: 85px;
+                height: 85px;
+            }
+            .profile-circle i {
+                font-size: 46px;
+            }
+            .social-row {
+                gap: 20px;
+            }
+            .icon-circle {
+                width: 48px;
+                height: 48px;
+                font-size: 26px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Video Background: high quality HDR-style (cinematic nature/tech mix) -->
+    <video autoplay loop muted playsinline class="video-bg">
+        <source src="https://videos.pexels.com/video-files/3129672/3129672-uhd_2560_1440_25fps.mp4" type="video/mp4">
+        <!-- fallback elegant gradient if video fails -->
+        Your browser does not support HTML5 video.
+    </video>
+
+    <!--   Canvas for floating geometric animation -->
+    <canvas id="three-canvas"></canvas>
+
+    <div class="login-container">
+        <div class="glass-dialog">
+            <!-- Profile Image (google style circle) -->
+            <div class="profile-circle">
+                <i class="fas fa-user-astronaut"></i>
+            </div>
+
+            <!-- username field - EMPTY by default, user will type -->
+            <div class="input-group">
+                <label><i class="fas fa-user"></i> USERNAME</label>
+                <input type="text" id="username" class="input-field" placeholder="Enter your username" autocomplete="off">
+            </div>
+            <!-- password field - EMPTY by default -->
+            <div class="input-group">
+                <label><i class="fas fa-lock"></i> PASSWORD</label>
+                <input type="password" id="password" class="input-field" placeholder="Enter your password" autocomplete="off">
+            </div>
+
+            <!-- Login button (dual action) -->
+            <button class="login-btn" id="loginBtn"><i class="fas fa-sign-in-alt"></i> LOGIN</button>
+
+            <!-- Three icon row below dialog box -->
+            <div class="social-row">
+                <div class="icon-circle" id="whatsappIcon">
+                    <i class="fab fa-whatsapp"></i>
+                </div>
+                <div class="icon-circle" id="youtubeIcon">
+                    <i class="fab fa-youtube"></i>
+                </div>
+                <div class="icon-circle" id="emailIcon">
+                    <i class="fas fa-envelope"></i>
+                </div>
+            </div>
+            <div class="status-msg" id="msgArea">✨ Welcome!✨</div>
+            <footer>made by Tahir Iqbal</footer>
+        </div>
+    </div>
+
+    <script type="module">
+        import * as THREE from 'three';
+        
+        // -------- 3D Animation Setup (floating particles / rotating rings) ----------
+        const canvas3d = document.getElementById('three-canvas');
+        const scene = new THREE.Scene();
+        scene.background = null; // transparent to show video
+        
+        const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 1000);
+        camera.position.set(0, 0, 8);
+        
+        const renderer = new THREE.WebGLRenderer({ canvas: canvas3d, alpha: true });
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        renderer.setPixelRatio(window.devicePixelRatio);
+        
+        // --- create glowing torus knots and floating particles for 3D effect ---
+        const geometry1 = new THREE.TorusKnotGeometry(1.2, 0.28, 200, 32, 3, 4);
+        const material1 = new THREE.MeshStandardMaterial({ color: 0xffaa44, emissive: 0x442200, roughness: 0.3, metalness: 0.7, emissiveIntensity: 0.8 });
+        const knot = new THREE.Mesh(geometry1, material1);
+        knot.position.x = -1.8;
+        knot.position.y = 0.5;
+        knot.position.z = -2;
+        scene.add(knot);
+        
+        const geometry2 = new THREE.IcosahedronGeometry(0.9, 0);
+        const material2 = new THREE.MeshStandardMaterial({ color: 0x66ccff, emissive: 0x004466, roughness: 0.2, metalness: 0.9, emissiveIntensity: 0.5 });
+        const icosa = new THREE.Mesh(geometry2, material2);
+        icosa.position.x = 2.2;
+        icosa.position.y = -0.3;
+        icosa.position.z = -1.5;
+        scene.add(icosa);
+        
+        // floating particles starfield
+        const particleCount = 1400;
+        const particlesGeometry = new THREE.BufferGeometry();
+        const posArray = new Float32Array(particleCount * 3);
+        for(let i = 0; i < particleCount; i++) {
+            posArray[i*3] = (Math.random() - 0.5) * 30;
+            posArray[i*3+1] = (Math.random() - 0.5) * 20;
+            posArray[i*3+2] = (Math.random() - 0.5) * 15 - 8;
+        }
+        particlesGeometry.setAttribute('position', new THREE.BufferAttribute(posArray, 3));
+        const particlesMat = new THREE.PointsMaterial({ color: 0xffaa66, size: 0.045, transparent: true, opacity: 0.6 });
+        const particles = new THREE.Points(particlesGeometry, particlesMat);
+        scene.add(particles);
+        
+        // additional floating ring
+        const ringGeo = new THREE.TorusGeometry(1.5, 0.05, 64, 200);
+        const ringMat = new THREE.MeshStandardMaterial({ color: 0xffaa55, emissive: 0x552200 });
+        const ring = new THREE.Mesh(ringGeo, ringMat);
+        ring.position.set(0.5, 1.2, -3);
+        scene.add(ring);
+        
+        // lights
+        const ambientLight = new THREE.AmbientLight(0x404060);
+        scene.add(ambientLight);
+        const pointLight1 = new THREE.PointLight(0xffaa66, 1);
+        pointLight1.position.set(3, 4, 5);
+        scene.add(pointLight1);
+        const pointLight2 = new THREE.PointLight(0x4488ff, 0.8);
+        pointLight2.position.set(-2, 3, 4);
+        scene.add(pointLight2);
+        const dirLight = new THREE.DirectionalLight(0xffffff, 0.6);
+        dirLight.position.set(1, 2, 1);
+        scene.add(dirLight);
+        
+        // animation loop
+        let time = 0;
+        function animate3D() {
+            requestAnimationFrame(animate3D);
+            time += 0.008;
+            knot.rotation.x += 0.008;
+            knot.rotation.y += 0.012;
+            knot.rotation.z += 0.005;
+            icosa.rotation.x += 0.007;
+            icosa.rotation.y -= 0.009;
+            ring.rotation.z += 0.01;
+            ring.rotation.x = Math.sin(time * 0.5) * 0.3;
+            particles.rotation.y += 0.0005;
+            particles.rotation.x += 0.0003;
+            
+            renderer.render(scene, camera);
+        }
+        animate3D();
+        
+        window.addEventListener('resize', onWindowResize, false);
+        function onWindowResize() {
+            camera.aspect = window.innerWidth / window.innerHeight;
+            camera.updateProjectionMatrix();
+            renderer.setSize(window.innerWidth, window.innerHeight);
+        }
+        
+        // ----------- LOGIC SECTION (UPDATED: EMPTY FIELDS, CREDENTIALS: Tahir / Iqbal) ----------
+        const VALID_USERNAME = "Tahir";
+        const VALID_PASSWORD = "Iqbal";
+        
+        // WhatsApp number & email & YT channel
+        const WHATSAPP_NUMBER = "+923404923915";
+        const YOUTUBE_CHANNEL = "https://www.youtube.com/@TFMODES";   // "TF MODES" channel
+        const EMAIL_ADDRESS = "500tayyabking@gmail.com";
+        
+        // DOM elements
+        const usernameInput = document.getElementById('username');
+        const passwordInput = document.getElementById('password');
+        const loginBtn = document.getElementById('loginBtn');
+        const msgArea = document.getElementById('msgArea');
+        
+        // function to redirect to WhatsApp (wrong credentials)
+        function redirectToWhatsApp() {
+            const waLink = `https://wa.me/${WHATSAPP_NUMBER.replace('+', '')}`;
+            window.open(waLink, '_blank');
+        }
+        
+        function redirectToYouTube() {
+            window.open(YOUTUBE_CHANNEL, '_blank');
+        }
+        
+        function redirectToEmail() {
+            window.location.href = `mailto:${EMAIL_ADDRESS}?subject=Login%20Portal%20Inquiry&body=Hello%20from%20the%20cinematic%20login%20page`;
+        }
+        
+        // Login button logic: success -> dashboard.html, failure -> WhatsApp
+        function handleLogin() {
+            const enteredUser = usernameInput.value.trim();
+            const enteredPass = passwordInput.value;
+            
+            // Basic validation: fields should not be empty
+            if (enteredUser === "" || enteredPass === "") {
+                msgArea.innerHTML = "⚠️ Please fill both username and password fields!";
+                msgArea.style.color = "#ffbc6e";
+                setTimeout(() => {
+                    if (msgArea.innerHTML.includes("fill both")) {
+                        msgArea.innerHTML = "✨ Welcome! Enter credentials ✨";
+                        msgArea.style.color = "#ffdd99";
+                    }
+                }, 2000);
+                return;
+            }
+            
+            if (enteredUser === VALID_USERNAME && enteredPass === VALID_PASSWORD) {
+                // SUCCESS: redirect to dashboard.html
+                msgArea.innerHTML = "✅ Login successful! Redirecting to dashboard.html ...";
+                msgArea.style.color = "#c3ff9e";
+                setTimeout(() => {
+                    window.location.href = "dashboard.html";
+                }, 600);
+            } else {
+                // WRONG CREDENTIALS -> redirect to WhatsApp number (exactly as required)
+                msgArea.innerHTML = "❌ Incorrect username or password! Redirecting to WhatsApp support...";
+                msgArea.style.color = "#ffbc6e";
+                setTimeout(() => {
+                    redirectToWhatsApp();
+                }, 700);
+            }
+        }
+        
+        // Bind login click
+        loginBtn.addEventListener('click', handleLogin);
+        // Also allow Enter key on inputs
+        const handleEnter = (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                handleLogin();
+            }
+        };
+        usernameInput.addEventListener('keypress', handleEnter);
+        passwordInput.addEventListener('keypress', handleEnter);
+        
+        // --- ICON actions: whatsapp, youtube, email with exact specs ---
+        const whatsappIconDiv = document.getElementById('whatsappIcon');
+        const youtubeIconDiv = document.getElementById('youtubeIcon');
+        const emailIconDiv = document.getElementById('emailIcon');
+        
+        whatsappIconDiv.addEventListener('click', (e) => {
+            e.stopPropagation();
+            redirectToWhatsApp();
+            msgArea.innerHTML = "📱 Opening WhatsApp chat with +923404923915";
+            setTimeout(() => { 
+                if(msgArea.innerHTML.includes("WhatsApp")) 
+                    msgArea.innerHTML = "✨ Welcome! Enter credentials ✨"; 
+            }, 2000);
+        });
+        
+        youtubeIconDiv.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.open("https://www.youtube.com/@TFMODES", "_blank");
+            msgArea.innerHTML = "🎬 Opening YouTube channel: TF MODES";
+            setTimeout(() => { 
+                if(msgArea.innerHTML.includes("YouTube")) 
+                    msgArea.innerHTML = "✨ Welcome! Enter credentials ✨"; 
+            }, 2000);
+        });
+        
+        emailIconDiv.addEventListener('click', (e) => {
+            e.stopPropagation();
+            window.location.href = `mailto:${EMAIL_ADDRESS}?subject=Contact%20from%203D%20Login%20Page&body=Hi%2C%20I%20visited%20your%20amazing%20portal.`;
+            msgArea.innerHTML = "📧 Opening email client to 500tayyabking@gmail.com";
+            setTimeout(() => { 
+                if(msgArea.innerHTML.includes("email")) 
+                    msgArea.innerHTML = "✨ Welcome! Enter credentials ✨"; 
+            }, 2500);
+        });
+        
+        // background video ensure loop & high quality
+        const videoBg = document.querySelector('.video-bg');
+        if(videoBg) {
+            videoBg.playbackRate = 0.95;
+            videoBg.volume = 0;
+        }
+        
+        // optional: add floating hint effect for empty fields on first click
+        console.log(" | Username/Password empty by default | Correct: Tahir/Iqbal -> dashboard.html | Wrong -> WhatsApp");
+        
+        // Additional micro-interaction: auto focus on username
+        usernameInput.focus();
+        
+        // small style addition to enhance placeholder visibility
+        const style = document.createElement('style');
+        style.textContent = `
+            .input-field::placeholder {
+                color: rgba(200,210,255,0.7);
+                font-weight: 400;
+                font-size: 0.9rem;
+            }
+            .glass-dialog {
+                animation: floatGlow 4s infinite alternate ease-in-out;
+            }
+        `;
+        document.head.appendChild(style);
+    </script>
+</body>
+</html>
